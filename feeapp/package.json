@@ -1,0 +1,17 @@
+{
+  "name": "fee-tracker",
+  "version": "1.0.0",
+  "description": "School fee tracker with admin and receptionist logins",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

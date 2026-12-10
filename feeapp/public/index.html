@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Digital Bridge Fee Tracker</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#1b2433;--mu:#667085;--bd:#e3e8ef;--pr:#1f3864;--pt:#fff;--g:#d9f2e3;--gt:#146c3b;--a:#fff0c2;--at:#8a5a00;--r:#fde0e0;--rt:#a12626;--n:#e8eaee;--nt:#555}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10141c;--card:#1a2130;--tx:#e8ecf4;--mu:#9aa5b8;--bd:#2a3347;--pr:#6c8ed6;--pt:#0d1424;--g:#17422b;--gt:#8fe0b0;--a:#4a3a0c;--at:#f3cf72;--r:#4a1d1d;--rt:#ffa8a8;--n:#2a3040;--nt:#b4bccb}}
+:root[data-theme=dark]{--bg:#10141c;--card:#1a2130;--tx:#e8ecf4;--mu:#9aa5b8;--bd:#2a3347;--pr:#6c8ed6;--pt:#0d1424;--g:#17422b;--gt:#8fe0b0;--a:#4a3a0c;--at:#f3cf72;--r:#4a1d1d;--rt:#ffa8a8;--n:#2a3040;--nt:#b4bccb}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0}body{font:15px/1.4 Arial,Helvetica,sans-serif;background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top,0) 0 calc(70px + env(safe-area-inset-bottom,0))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px 6px;max-width:900px;margin:auto}
+h1{font-size:18px;margin:0}h2{font-size:15px;margin:18px 0 8px}small,.mu{color:var(--mu)}
+main{max-width:900px;margin:auto;padding:0 12px}
+input,select,button,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
+button{border:0;border-radius:8px;padding:9px 14px;background:var(--pr);color:var(--pt);cursor:pointer;font-weight:bold}
+button.s{background:var(--n);color:var(--tx)}button.d{background:var(--r);color:var(--rt)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:8px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.kp .card{margin:0}.kp b{display:block;font-size:20px;color:var(--pr)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.row>div:first-child{min-width:0}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:bold;background:var(--n);color:var(--nt)}
+.Paid,.Active{background:var(--g);color:var(--gt)}.Partial,.Due{background:var(--a);color:var(--at)}.Unpaid,.Overdue{background:var(--r);color:var(--rt)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:110px}.bars div{flex:1;text-align:center;font-size:10px;color:var(--mu);display:flex;flex-direction:column;justify-content:flex-end;height:100%}.bars i{display:block;background:var(--pr);border-radius:3px 3px 0 0;min-height:1px}
+.bar{height:8px;background:var(--n);border-radius:4px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--pr)}
+.act{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.act a,.act button{padding:7px 11px;border-radius:8px;background:var(--n);color:var(--tx);text-decoration:none;font-size:13px;font-weight:bold;border:0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;background:none;color:var(--mu);border-radius:0;padding:12px 4px;font-size:13px}nav button.on{color:var(--pr);box-shadow:inset 0 2px var(--pr)}
+.bar2{display:flex;gap:8px;margin-bottom:10px}.bar2>*{flex:1}.bar2 button{flex:0 0 auto}
+dialog{border:0;border-radius:14px;padding:16px;width:min(460px,94vw);background:var(--card);color:var(--tx);max-height:90vh}dialog::backdrop{background:#0008}
+label{display:block;font-size:12px;color:var(--mu);margin:8px 0 3px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#msg{padding:30px;text-align:center}
+</style></head><body>
+<header hidden><div><h1>🎓 Fee Tracker</h1><small id="sub"></small></div><div class="row"><input type="month" id="mo" style="width:auto" aria-label="Tracking month"><button class="s" data-out>Sign out</button></div></header>
+<main id="v"><div id="msg" class="mu">Loading your data…</div></main>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fm=n=>Math.round(n).toLocaleString('en-KE');
+const SCHOOL='Digital Bridge Academy',MET=['Cash','M-Pesa','M-Pesa & Cash','Bank Transfer'],ADM=()=>me&&me.role==='admin';
+const n0=new Date();let S=[],P=[],SUBJ=[],me=null,tab='stu',q='',flt='all',month=n0.getFullYear()+'-'+String(n0.getMonth()+1).padStart(2,'0');
+const pm=p=>p.o||p.d.slice(0,7),mlab=m=>new Date(m+'-01T00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+function calc(){const t=new Date();t.setHours(0,0,0,0);const by={};P.forEach(p=>(by[p.sid]??=[]).push(p));
+return S.map(s=>{const ps=(by[s.id]||[]).slice().sort((a,b)=>b.d.localeCompare(a.d)),last=ps[0]?.d||'';let days=null,sub='No Payment';
+if(last){const e=new Date(last+'T00:00');e.setMonth(e.getMonth()+1);days=Math.round((e-t)/864e5);sub=days>5?'Active':days>=0?'Due':days>=-30?'Overdue':'Lapsed'}
+const paid=ps.filter(p=>pm(p)===month).reduce((a,p)=>a+p.a,0);
+return{...s,ps,last,total:ps.reduce((a,p)=>a+p.a,0),days,sub,paid,bal:Math.max(0,s.f-paid),ms:paid>=s.f?'Paid':paid>0?'Partial':'Unpaid',act:s.st==='Active'}})}
+const subLab=r=>r.sub==='Due'?'Due soon':r.sub==='Overdue'?`Overdue ${-r.days}d`:r.sub==='Lapsed'?'Lapsed':r.sub==='No Payment'?'No payment yet':`Active · ${r.days}d left`;
+function wa(r){let d=(r.p||'').replace(/\D/g,'');if(!d)return'';if(d[0]==='0'&&d.length===10)d='254'+d.slice(1);
+return`https://wa.me/${d}?text=`+encodeURIComponent(`Assalamu alaykum ${r.n}, a friendly reminder that your ${r.s} fee (KES ${fm(r.f)}) at ${SCHOOL} is due. Thank you.`)}
+function btns(r){const w=wa(r);return`<div class="act">${r.p?`<a href="tel:${esc(r.p.replace(/[^\d+]/g,''))}">📞 Call</a>`:''}${w?`<a href="${w}" target="_blank" rel="noopener">💬 WhatsApp</a>`:''}<button data-pay="${esc(r.id)}">+ Payment</button></div>`}
+function dash(R){const A=R.filter(r=>r.act),exp=A.reduce((a,r)=>a+r.f,0),out=A.reduce((a,r)=>a+r.bal,0),col=R.reduce((a,r)=>a+r.paid,0),fu=A.filter(r=>r.sub==='Due'||r.sub==='Overdue').sort((a,b)=>b.days-a.days);
+const cnt=k=>A.filter(r=>r.ms===k).length;const ms=[];for(let i=11;i>=0;i--){const d=new Date(month+'-01T00:00');d.setMonth(d.getMonth()-i);ms.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+const tot=ms.map(m=>P.filter(p=>pm(p)===m).reduce((a,p)=>a+p.a,0)),mx=Math.max(1,...tot);
+const sj={};A.forEach(r=>{const o=sj[r.s]??={n:0,e:0,o:0};o.n++;o.e+=r.f;o.o+=r.bal});
+return`<div class="kp"><div class="card"><small>Active students</small><b>${A.length}</b></div><div class="card"><small>Expected</small><b>${fm(exp)}</b></div><div class="card"><small>Collected</small><b>${fm(col)}</b></div><div class="card"><small>Outstanding</small><b>${fm(out)}</b></div><div class="card"><small>Collection rate</small><b>${exp?Math.round((1-out/exp)*100):0}%</b></div></div>
+<h2>This month</h2><div class="card row"><span><span class="chip Paid">${cnt('Paid')} paid</span> <span class="chip Partial">${cnt('Partial')} partial</span> <span class="chip Unpaid">${cnt('Unpaid')} unpaid</span></span><small>${mlab(month)}</small></div>
+<h2>Follow up (${fu.length})</h2>${fu.map(r=>`<div class="card"><div class="row"><div><b>${esc(r.n)}</b><br><small>${esc(r.s)} · KES ${fm(r.f)}</small></div><span class="chip ${r.sub}">${subLab(r)}</span></div>${btns(r)}</div>`).join('')||'<div class="card mu">Nobody is due or overdue. 🎉</div>'}
+<h2>Collections, last 12 months</h2><div class="card"><div class="bars">${tot.map((v,i)=>`<div title="${mlab(ms[i])}: ${fm(v)}"><i style="height:${v/mx*88}%"></i>${mlab(ms[i]).slice(0,3)}</div>`).join('')}</div></div>
+<h2>By subject (active students)</h2>${Object.entries(sj).sort((a,b)=>b[1].e-a[1].e).map(([k,o])=>`<div class="card"><div class="row"><b>${esc(k)}</b><small>${o.n} students · owing ${fm(o.o)}</small></div><div class="bar"><i style="width:${o.e?(1-o.o/o.e)*100:0}%"></i></div></div>`).join('')}`}
+function stu(R){const t=q.toLowerCase();const L=R.filter(r=>(!t||(r.n+r.id+r.s).toLowerCase().includes(t))&&(flt==='all'||(flt==='Inactive'||flt==='Left'?r.st===flt:r.act&&(flt==='Unpaid'?r.ms!=='Paid':r.sub===flt))));
+return`<div class="bar2"><input id="q" placeholder="Search name, ID or subject" value="${esc(q)}"><button data-new>+ Student</button></div>
+<div class="bar2"><select id="f">${[['all','All students'],['Active','Active'],['Due','Due soon'],['Overdue','Overdue'],['Unpaid','Not fully paid this month'],['Inactive','Inactive'],['Left','Left school']].map(([v,l])=>`<option value="${v}"${flt===v?' selected':''}>${l}</option>`).join('')}</select></div>
+<small>${L.length} shown · ${R.filter(r=>r.st==='Active').length} active · ${R.filter(r=>r.st==='Inactive').length} inactive · ${R.filter(r=>r.st==='Left').length} left</small>${L.map(r=>`<div class="card" data-st="${esc(r.id)}" style="cursor:pointer;${r.act?'':'opacity:.65'}"><div class="row"><div><b>${esc(r.n)}</b><br><small>${esc(r.id)} · ${esc(r.s)} · KES ${fm(r.f)}</small></div><div style="text-align:right"><span class="chip ${r.ms}">${r.ms}</span><br><small>${subLab(r)}</small></div></div></div>`).join('')}`}
+function pay(){const N={};S.forEach(s=>N[s.id]=s.n);const t=q.toLowerCase();const L=P.slice().sort((a,b)=>b.d.localeCompare(a.d)).filter(p=>!t||((N[p.sid]||'')+p.sid+p.r).toLowerCase().includes(t));
+return`<div class="bar2"><input id="q" placeholder="Search name, ID or receipt" value="${esc(q)}"><button data-pay="">+ Payment</button></div><small>${L.length} payments${ADM()?' · KES '+fm(L.reduce((a,p)=>a+p.a,0)):''}</small>${ADM()?'<a href="/api/export.csv" style="float:right">⬇ Export CSV</a>':''}${L.slice(0,150).map(p=>`<div class="card" data-ep="${esc(p.id)}" style="${ADM()?'cursor:pointer':''}"><div class="row"><div><b>${esc(N[p.sid]||p.sid)}</b><br><small>${p.d} · ${esc(p.m||'—')}${p.r?' · #'+esc(p.r):''} · covers ${mlab(pm(p))}</small></div><b>${fm(p.a)}</b></div></div>`).join('')}`}
+function render(){const R=calc();$('#sub').textContent=SCHOOL;$('#mo').value=month;$('#v').innerHTML=tab==='dash'?dash(R):tab==='stu'?stu(R):pay();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+const i=$('#q');if(i&&document.activeElement===document.body&&0)i.focus()}
+const dlg=$('#dlg');const open=h=>{dlg.innerHTML=h;dlg.showModal()};
+function payForm(id,sid){const p=P.find(x=>x.id===id)||{d:new Date().toISOString().slice(0,10),sid:sid||'',a:'',m:'M-Pesa',r:'',o:'',nt:''};const s=S.find(x=>x.id===p.sid);
+open(`<h2 style="margin-top:0">${id?'Edit':'Record'} payment</h2><label>Student</label><input id="fs" list="sl" value="${s?esc(s.id+' — '+s.n):''}" placeholder="Type name or ID"><datalist id="sl">${S.map(x=>`<option value="${esc(x.id+' — '+x.n)}">`).join('')}</datalist>
+<div class="two"><div><label>Date</label><input id="fd" type="date" value="${p.d}"></div><div><label>Amount (KES)</label><input id="fa" type="number" inputmode="numeric" value="${p.a}"></div>
+<div><label>Method</label><select id="fm">${MET.map(m=>`<option${m===p.m?' selected':''}>${m}</option>`).join('')}</select></div><div><label>Receipt no.</label><input id="fr" value="${esc(p.r)}"></div></div>
+<label>Month covered (leave blank = payment month)</label><input id="fo" type="month" value="${p.o}"><label>Notes</label><input id="fn" value="${esc(p.nt)}"><p id="er" style="color:var(--rt)"></p>
+<div class="act"><button data-sp="${esc(id||'')}">Save</button><button class="s" data-x>Cancel</button>${id&&ADM()?`<button class="d" data-dp="${esc(id)}">Delete</button>`:''}</div>`)}
+function stuForm(id){const s=S.find(x=>x.id===id)||{id:'S'+String(Math.max(0,...S.map(x=>+x.id.slice(1)))+1).padStart(3,'0'),n:'',s:'',p:'',f:'',st:'Active',nt:''};
+open(`<h2 style="margin-top:0">${id?'Edit':'New'} student ${esc(s.id)}</h2><label>Name</label><input id="sn" value="${esc(s.n)}"><label>Subject</label><input id="ss" list="sbl" value="${esc(s.s)}"><datalist id="sbl">${SUBJ.map(x=>`<option>${esc(x)}</option>`).join('')}</datalist>
+<div class="two"><div><label>Phone</label><input id="sp" value="${esc(s.p)}"></div><div><label>Monthly fee (KES)</label><input id="sf" type="number" value="${s.f}"${id&&!ADM()?' disabled':''}></div></div>
+<label>Status</label><select id="st"><option${s.st==='Active'?' selected':''}>Active</option><option${s.st==='Inactive'?' selected':''}>Inactive</option><option${s.st==='Left'?' selected':''}>Left</option></select><label>Notes</label><input id="sx" value="${esc(s.nt)}"><p id="er" style="color:var(--rt)"></p>
+<div class="act"><button data-ss="${esc(s.id)}" data-new="${id?'':1}">Save</button><button class="s" data-x>Cancel</button></div>`)}
+function stmt(id){const r=calc().find(x=>x.id===id);open(`<div class="row"><h2 style="margin:0">${esc(r.n)}</h2><span class="chip ${r.ms}">${r.ms}</span></div><small>${esc(r.id)} · ${esc(r.s)} · ${esc(r.p||'no phone')}</small>
+<p>Fee <b>KES ${fm(r.f)}</b> · Total paid <b>KES ${fm(r.total)}</b><br>${subLab(r)}${r.last?' · last paid '+r.last:''}</p>${btns(r)}
+<h2>Payment history</h2>${r.ps.map(p=>`<div class="row" style="padding:4px 0;border-bottom:1px solid var(--bd)"><small>${p.d} · ${esc(p.m||'—')} · ${mlab(pm(p))}</small><b>${fm(p.a)}</b></div>`).join('')||'<small>No payments yet.</small>'}
+<div class="act"><button class="s" data-es="${esc(id)}">Edit student</button><button class="s" data-x>Close</button></div>`)}
+
+const api=async(m,u,b)=>{const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});
+ if(r.status===401&&u!=='/api/login'){me=null;loginView();throw new Error('Please sign in.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong.');return j};
+async function load(){const d=await api('GET','/api/data');({me,students:S,payments:P,subjects:SUBJ}=d);if(!ADM()&&tab==='dash')tab='stu';
+ $('#nav').innerHTML=(ADM()?[['dash','Dashboard'],['stu','Students'],['pay','Payments'],['usr','Users']]:[['stu','Students'],['pay','Payments']]).map(([t,l])=>`<button data-t="${t}">${l}</button>`).join('');
+ $('header').hidden=false;$('#sub').textContent=SCHOOL+' · '+me.username;draw()}
+function draw(){const R=calc();$('#mo').value=month;$('#v').innerHTML=tab==='dash'&&ADM()?dash(R):tab==='stu'?stu(R):tab==='pay'?pay():usr();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab))}
+render=draw;
+function loginView(){$('header').hidden=true;$('#nav').innerHTML='';$('#v').innerHTML=`<div class="card" style="max-width:360px;margin:60px auto"><h1>🎓 ${esc(SCHOOL)}</h1><p class="mu">Fee Tracker · please sign in</p><label>Username</label><input id="lu" autocomplete="username" autocapitalize="none"><label>Password</label><input id="lp" type="password" autocomplete="current-password"><p id="er" style="color:var(--rt)"></p><button id="lg" style="width:100%">Sign in</button></div>`}
+let USR=[];
+function usr(){api('GET','/api/users').then(u=>{USR=u;const el=$('#ul');if(el)el.innerHTML=ulist()});return`<div class="bar2"><h2 style="margin:0">Logins</h2><button data-nu>+ Login</button></div><div id="ul">${ulist()}</div><div class="card"><b>Backup</b><br><small>Download a full copy of your data.</small><div class="act"><a href="/api/backup">⬇ Download backup</a></div></div>`}
+const ulist=()=>USR.map(u=>`<div class="card row"><div><b>${esc(u.username)}</b><br><small>${u.role==='admin'?'Admin (sees everything)':'Receptionist'}</small></div><div class="act" style="margin:0"><button class="s" data-rp="${u.id}">Reset password</button><button class="d" data-du="${u.id}">Delete</button></div></div>`).join('');
+const fail=x=>{const e=$('#er');e?e.textContent=x.message:alert(x.message)};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lp')$('#lg').click()});
+document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-st],[data-ep]');if(!t)return;const d=t.dataset;try{
+if(t.id==='lg'){await api('POST','/api/login',{username:$('#lu').value,password:$('#lp').value});await load()}
+else if('out' in d){await api('POST','/api/logout',{});me=null;loginView()}
+else if(d.t){tab=d.t;q='';draw()}else if('x' in d)dlg.close();else if('pay' in d){dlg.close();payForm('',d.pay)}else if(d.ep){if(ADM())payForm(d.ep)}else if(d.st)stmt(d.st);else if(d.es)stuForm(d.es);else if('new' in d&&!d.ss)stuForm();
+else if('nu' in d)open(`<h2 style="margin-top:0">New login</h2><label>Username</label><input id="nn" autocapitalize="none"><label>Password (8+ characters)</label><input id="np" type="text"><label>Role</label><select id="nr"><option value="reception">Receptionist</option><option value="admin">Admin</option></select><p id="er" style="color:var(--rt)"></p><div class="act"><button data-su>Create</button><button class="s" data-x>Cancel</button></div>`)
+else if('su' in d){await api('POST','/api/users',{username:$('#nn').value,password:$('#np').value,role:$('#nr').value});dlg.close();draw()}
+else if(d.rp){const pw=prompt('New password (8+ characters):');if(pw){await api('PUT',`/api/users/${d.rp}/password`,{password:pw});alert('Password changed.')}}
+else if(d.du&&confirm('Delete this login?')){await api('DELETE','/api/users/'+d.du);draw()}
+else if(t.tagName==='BUTTON'&&t.textContent==='Save'&&'sp' in d){const sid=($('#fs').value.split(' — ')[0]||'').trim(),o={sid,d:$('#fd').value,a:+$('#fa').value,m:$('#fm').value,r:$('#fr').value,o:$('#fo').value,nt:$('#fn').value};
+ await api(d.sp?'PUT':'POST','/api/payments'+(d.sp?'/'+d.sp:''),o);dlg.close();await load()}
+else if(d.dp&&confirm('Delete this payment?')){await api('DELETE','/api/payments/'+d.dp);dlg.close();await load()}
+else if(d.ss){const o={n:$('#sn').value,s:$('#ss').value,p:$('#sp').value,f:+$('#sf').value,st:$('#st').value,nt:$('#sx').value},ex=S.some(x=>x.id===d.ss);
+ await api(ex?'PUT':'POST','/api/students'+(ex?'/'+d.ss:''),o);dlg.close();await load()}
+}catch(x){fail(x)}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;const p=e.target.selectionStart;draw();const i=$('#q');i.focus();i.setSelectionRange(p,p)}});
+document.addEventListener('change',e=>{if(e.target.id==='f'){flt=e.target.value;draw()}if(e.target.id==='mo'&&e.target.value){month=e.target.value;draw()}});
+load().catch(()=>{});
+</script></body></html>
